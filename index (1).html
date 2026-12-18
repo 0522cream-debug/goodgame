@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>아르카나 듀얼: 100의 승부</title>
+  <style>
+    :root {
+      --bg-dark: #0b0d17;
+      --bg-panel: rgba(20, 24, 42, 0.92);
+      --gold: #f5c451;
+      --gold-dim: #b88b2a;
+      --crimson: #e8455a;
+      --emerald: #2ed573;
+      --cyan: #38bdf8;
+      --purple: #a855f7;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-glow: rgba(245, 196, 81, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      background: radial-gradient(circle at top, #1b1f3b 0%, #0b0d17 65%, #05060b 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 980px;
+      min-height: 100vh;
+      padding: 20px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+    }
+    .screen.active { display: flex; }
+
+    /* Loading Screen */
+    .magic-circle {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      border: 3px solid rgba(245, 196, 81, 0.2);
+      border-top-color: var(--gold);
+      border-bottom-color: var(--purple);
+      animation: spin 1.6s linear infinite;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 30px rgba(168, 85, 247, 0.35);
+      margin-bottom: 24px;
+    }
+    .magic-circle-inner {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 2px dashed var(--cyan);
+      animation: spinReverse 2.2s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes spinReverse { to { transform: rotate(-360deg); } }
+
+    .loading-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    .loading-bar-wrap {
+      width: 240px;
+      height: 8px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .loading-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--purple), var(--gold));
+      transition: width 0.2s ease;
+    }
+
+    /* Main Screen */
+    .hero-title {
+      font-size: 3rem;
+      font-weight: 900;
+      text-align: center;
+      background: linear-gradient(135deg, #fff6d1 0%, var(--gold) 50%, #e8455a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 30px rgba(245, 196, 81, 0.25);
+      margin-bottom: 8px;
+    }
+    .hero-sub {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      margin-bottom: 36px;
+      text-align: center;
+    }
+    .menu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+      max-width: 300px;
+    }
+    .btn {
+      padding: 14px 22px;
+      border: 1px solid var(--border-glow);
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text-main);
+      background: linear-gradient(135deg, rgba(38, 44, 78, 0.95), rgba(20, 24, 42, 0.95));
+      transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(245, 196, 81, 0.28);
+      border-color: var(--gold);
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, #f5c451, #d97706);
+      color: #111827;
+      border: none;
+    }
+    .btn-danger {
+      background: linear-gradient(135deg, #e8455a, #9f1239);
+      border: none;
+    }
+
+    /* Game Screen Layout */
+    #game-screen {
+      justify-content: space-between;
+      padding: 14px 16px 22px;
+      gap: 12px;
+    }
+    .top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-panel);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 10px 16px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      background: rgba(245, 196, 81, 0.16);
+      color: var(--gold);
+      border: 1px solid var(--border-glow);
+    }
+    .badge.deathmatch {
+      background: rgba(232, 69, 90, 0.25);
+      color: #ff8fa0;
+      border-color: var(--crimson);
+      animation: pulse 1s infinite alternate;
+    }
+    @keyframes pulse { from { opacity: 0.75; } to { opacity: 1; } }
+
+    .timer-box {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--gold);
+      min-width: 72px;
+      text-align: center;
+    }
+    .timer-box.urgent {
+      color: var(--crimson);
+      animation: pulse 0.45s infinite alternate;
+    }
+
+    .fighter-bar {
+      width: 100%;
+      background: var(--bg-panel);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+    .fighter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    .hp-track {
+      width: 100%;
+      height: 16px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #16a34a, #2ed573);
+      transition: width 0.4s ease;
+    }
+    .hp-fill.ai {
+      background: linear-gradient(90deg, #be123c, #e8455a);
+    }
+    .ai-skills-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      align-items: center;
+    }
+    .skill-pill {
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.14);
+      font-size: 0.78rem;
+      color: var(--text-main);
+    }
+
+    /* Arena */
+    .arena {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      background: rgba(13, 17, 32, 0.78);
+      border: 1px solid rgba(245, 196, 81, 0.2);
+      border-radius: 18px;
+      position: relative;
+    }
+    .status-banner {
+      min-height: 28px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-align: center;
+    }
+    .cards-row {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+    .card-slot {
+      width: 148px;
+      height: 210px;
+      perspective: 900px;
+      cursor: pointer;
+      position: relative;
+    }
+    .card-slot.disabled { cursor: default; opacity: 0.65; }
+    .card-slot.selected { transform: translateY(-10px); }
+    .card-slot.selected .card-inner {
+      box-shadow: 0 0 24px rgba(245, 196, 81, 0.75);
+      border-color: var(--gold);
+    }
+    .card-slot.targetable .card-inner {
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.6);
+      animation: pulse 0.8s infinite alternate;
+    }
+    .card-slot.merged-gone {
+      opacity: 0.28;
+      pointer-events: none;
+    }
+
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      border: 2px solid rgba(245, 196, 81, 0.45);
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.55s ease, box-shadow 0.25s ease;
+    }
+    .card-slot.flipped .card-inner { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      text-align: center;
+    }
+    .card-back {
+      background: linear-gradient(145deg, #252b54, #141830);
+    }
+    .card-back .rune {
+      font-size: 2.6rem;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+    .card-front {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      transform: rotateY(180deg);
+      border: 1px solid rgba(245, 196, 81, 0.5);
+    }
+    .card-score {
+      font-size: 3rem;
+      font-weight: 900;
+      color: var(--gold);
+    }
+    .card-tags {
+      position: absolute;
+      top: 8px;
+      left: 6px;
+      right: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      justify-content: center;
+      z-index: 4;
+    }
+    .tag {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: #fff;
+      background: #475569;
+    }
+    .tag.frenzy { background: #dc2626; }
+    .tag.wisdom { background: #0284c7; }
+    .tag.shield { background: #4f46e5; }
+    .tag.double { background: #d97706; }
+    .tag.peek { background: #9333ea; }
+    .tag.pick-player { background: #16a34a; }
+    .tag.pick-ai { background: #e11d48; }
+
+    .controls-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
+    /* Player Skills */
+    .skills-panel {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .skill-btn {
+      background: rgba(25, 31, 56, 0.92);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 12px;
+      padding: 10px 8px;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+    .skill-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+    }
+    .skill-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .skill-btn.active {
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+    }
+    .skill-name { font-size: 0.88rem; font-weight: 800; color: var(--gold); }
+    .skill-desc { font-size: 0.72rem; color: var(--text-muted); }
+
+    /* Log */
+    .battle-log {
+      width: 100%;
+      background: rgba(10, 12, 22, 0.85);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      min-height: 62px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* Overlay & Modal */
+    .fx-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 6, 12, 0.65);
+      z-index: 50;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .fx-overlay.show { opacity: 1; }
+    .fx-text {
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: var(--gold);
+      text-shadow: 0 0 28px rgba(245, 196, 81, 0.8);
+      text-align: center;
+      padding: 0 20px;
+    }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 20px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #14182a;
+      border: 1px solid var(--border-glow);
+      border-radius: 18px;
+      max-width: 520px;
+      width: 100%;
+      padding: 22px;
+      line-height: 1.6;
+    }
+    .modal h2 { color: var(--gold); margin-bottom: 12px; }
+    .modal ul { padding-left: 18px; color: var(--text-muted); margin-bottom: 16px; }
+    .modal li { margin-bottom: 6px; }
+
+    .shake { animation: shakeAnim 0.4s ease; }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    @media (max-width: 600px) {
+      .hero-title { font-size: 2.2rem; }
+      .card-slot { width: 102px; height: 152px; }
+      .card-score { font-size: 2.2rem; }
+      .skills-panel { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="screen active">
+    <div class="magic-circle"><div class="magic-circle-inner"></div></div>
+    <div class="loading-title">ARCANA DUEL</div>
+    <div class="loading-bar-wrap"><div id="loading-bar" class="loading-bar"></div></div>
+  </div>
+
+  <!-- Main Screen -->
+  <div id="main-screen" class="screen">
+    <div class="hero-title">아르카나 듀얼</div>
+    <div class="hero-sub">100의 승부 · 공용 3장 카드 &amp; 7대 스킬 룰렛 심리전</div>
+    <div class="menu-buttons">
+      <button class="btn btn-primary" onclick="startGame(false)">일반 모드 시작</button>
+      <button class="btn btn-danger" onclick="startGame(true)">데스매치 모드 시작</button>
+      <button class="btn" onclick="toggleRules(true)">게임 규칙 보기</button>
+    </div>
+  </div>
+
+  <!-- Game Screen -->
+  <div id="game-screen" class="screen">
+    <div class="top-bar">
+      <div>
+        <span id="round-label" class="badge">ROUND 1</span>
+        <span id="mode-badge" class="badge" style="margin-left:6px;">일반 모드</span>
+      </div>
+      <div id="timer-box" class="timer-box">30s</div>
+      <button class="btn" style="padding:6px 12px;font-size:0.82rem;" onclick="goHome()">나가기</button>
+    </div>
+
+    <!-- AI Area -->
+    <div class="fighter-bar">
+      <div class="fighter-header">
+        <span>상대 (AI)</span>
+        <span id="ai-hp-text">100 / 100 HP</span>
+      </div>
+      <div class="hp-track"><div id="ai-hp-fill" class="hp-fill ai"></div></div>
+      <div id="ai-skills-row" class="ai-skills-row">AI 스킬: 없음</div>
+    </div>
+
+    <!-- Shared Cards Arena -->
+    <div class="arena" id="arena">
+      <div id="status-banner" class="status-banner">운명의 룰렛을 돌려 이번 라운드 스킬을 획득하세요!</div>
+      <div class="cards-row" id="cards-row"></div>
+      <div class="controls-row">
+        <button id="btn-roulette" class="btn btn-primary" onclick="spinRoulette()">룰렛 돌리기!</button>
+        <button id="btn-cancel-skill" class="btn" style="display:none;" onclick="cancelSkillTarget()">스킬 취소</button>
+        <button id="btn-confirm" class="btn btn-primary" style="display:none;" onclick="resolveRound()">선택 확정 / 공개</button>
+      </div>
+    </div>
+
+    <!-- Player Area -->
+    <div class="fighter-bar">
+      <div class="fighter-header">
+        <span>나 (플레이어)</span>
+        <span id="player-hp-text">100 / 100 HP</span>
+      </div>
+      <div class="hp-track"><div id="player-hp-fill" class="hp-fill"></div></div>
+      <div style="margin-top:10px;" class="skills-panel" id="player-skills-panel"></div>
+    </div>
+
+    <div class="battle-log" id="battle-log"></div>
+  </div>
+
+  <!-- Result Screen -->
+  <div id="result-screen" class="screen">
+    <div id="result-title" class="hero-title">승리!</div>
+    <div id="result-desc" class="hero-sub"></div>
+    <div class="menu-buttons">
+      <button class="btn btn-primary" onclick="startGame(false)">일반 모드 다시하기</button>
+      <button class="btn btn-danger" onclick="startGame(true)">데스매치 도전</button>
+      <button class="btn" onclick="goHome()">메인 화면으로</button>
+    </div>
+  </div>
+
+  <!-- FX Overlay -->
+  <div id="fx-overlay" class="fx-overlay"><div id="fx-text" class="fx-text"></div></div>
+
+  <!-- Rules Modal -->
+  <div id="rules-modal" class="modal-bg">
+    <div class="modal">
+      <h2>게임 규칙</h2>
+      <ul>
+        <li>체력은 서로 <strong>100 HP</strong>에서 시작하며 먼저 0이 되는 쪽이 패배합니다.</li>
+        <li>중앙에 <strong>1~50 중복 없는 공용 카드 3장</strong>이 펼쳐집니다.</li>
+        <li>매 라운드 <strong>룰렛</strong>을 돌려 7종 스킬 중 1개를 획득합니다. (최대 3칸 보관)</li>
+        <li>스킬을 클릭한 뒤 원하는 카드를 <strong>직접 클릭</strong>해서 발동합니다.</li>
+        <li><strong>악마의 광란</strong>: 카드 점수 ×3 / <strong>예지의 점구슬</strong>: 카드 점수 투시</li>
+        <li><strong>재야의 종</strong>: 상대(AI)가 고른 카드를 지정한 카드로 변경</li>
+        <li><strong>더블 카드</strong>: 카드 2장을 직접 골라 점수 합산</li>
+        <li><strong>천사의 지혜</strong>: 카드 점수 ÷2 (올림) / <strong>갈리오의 방패</strong>: 카드 점수 0 무효화</li>
+        <li><strong>천사의 마음씨</strong>: 즉시 내 체력 +10 HP 회복 (최대 100)</li>
+        <li><strong>데스매치</strong>: 일반 모드에서 AI 체력이 처음 0이 되면 20 HP로 부활 (15초 / 데미지 ×2).</li>
+      </ul>
+      <button class="btn btn-primary" style="width:100%;" onclick="toggleRules(false)">닫기</button>
+    </div>
+  </div>
+
+  <script>
+    const SKILLS = [
+      { id: 'frenzy', name: '악마의 광란', desc: '카드 점수 ×3', targetCount: 1 },
+      { id: 'peek', name: '예지의 점구슬', desc: '카드 1장 점수 투시', targetCount: 1 },
+      { id: 'bell', name: '재야의 종', desc: 'AI 선택 카드 변경', targetCount: 1 },
+      { id: 'double', name: '더블 카드', desc: '2장 직접 합산', targetCount: 2 },
+      { id: 'wisdom', name: '천사의 지혜', desc: '카드 점수 ÷2', targetCount: 1 },
+      { id: 'shield', name: '갈리오의 방패', desc: '카드 점수 0 무효', targetCount: 1 },
+      { id: 'heal', name: '천사의 마음씨', desc: '체력 +10 HP 회복', targetCount: 0 }
+    ];
+
+    let state = {
+      isDeathmatch: false,
+      deathmatchTriggered: false,
+      round: 1,
+      playerHP: 100,
+      aiHP: 100,
+      cards: [],
+      playerSkills: [],
+      aiSkills: [],
+      playerChoice: null,
+      aiChoice: null,
+      timer: 30,
+      timerId: null,
+      phase: 'roulette', // roulette | select | reveal
+      activeSkillIndex: null,
+      doubleFirstIdx: null,
+      logs: []
+    };
+
+    // Audio
+    let audioCtx = null;
+    function beep(freq = 440, dur = 0.12, type = 'sine') {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start();
+        o.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    // Loading simulation
+    window.addEventListener('DOMContentLoaded', () => {
+      let p = 0;
+      const bar = document.getElementById('loading-bar');
+      const iv = setInterval(() => {
+        p += 25;
+        bar.style.width = p + '%';
+        if (p >= 100) {
+          clearInterval(iv);
+          setTimeout(() => showScreen('main-screen'), 220);
+        }
+      }, 150);
+    });
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function toggleRules(open) {
+      document.getElementById('rules-modal').classList.toggle('open', open);
+    }
+
+    function goHome() {
+      stopTimer();
+      showScreen('main-screen');
+    }
+
+    function showFX(text, color = '#f5c451', duration = 950) {
+      const ov = document.getElementById('fx-overlay');
+      const tx = document.getElementById('fx-text');
+      tx.textContent = text;
+      tx.style.color = color;
+      ov.classList.add('show');
+      setTimeout(() => ov.classList.remove('show'), duration);
+    }
+
+    function addLog(msg) {
+      state.logs.unshift(msg);
+      state.logs = state.logs.slice(0, 3);
+      document.getElementById('battle-log').innerHTML = state.logs.map(l => `<div>• ${l}</div>`).join('');
+    }
+
+    function startGame(deathmatchOnly) {
+      state = {
+        isDeathmatch: deathmatchOnly,
+        deathmatchTriggered: deathmatchOnly,
+        round: 1,
+        playerHP: 100,
+        aiHP: deathmatchOnly ? 20 : 100,
+        cards: [],
+        playerSkills: [],
+        aiSkills: [],
+        playerChoice: null,
+        aiChoice: null,
+        timer: deathmatchOnly ? 15 : 30,
+        timerId: null,
+        phase: 'roulette',
+        activeSkillIndex: null,
+        doubleFirstIdx: null,
+        logs: []
+      };
+      showScreen('game-screen');
+      addLog(deathmatchOnly ? '데스매치 모드 시작! 제한시간 15초, 데미지 ×2!' : '게임 시작! 운명의 룰렛을 돌려보세요.');
+      setupRound();
+    }
+
+    function generateCards() {
+      const nums = [];
+      while (nums.length < 3) {
+        const n = Math.floor(Math.random() * 50) + 1;
+        if (!nums.includes(n)) nums.push(n);
+      }
+      return nums.map(n => ({
+        base: n,
+        score: n,
+        peeked: false,
+        tags: [],
+        mergedGone: false
+      }));
+    }
+
+    function setupRound() {
+      stopTimer();
+      state.cards = generateCards();
+      state.playerChoice = null;
+      state.aiChoice = Math.floor(Math.random() * 3);
+      state.activeSkillIndex = null;
+      state.doubleFirstIdx = null;
+      state.phase = 'roulette';
+      state.timer = state.isDeathmatch ? 15 : 30;
+      document.getElementById('btn-roulette').style.display = 'inline-block';
+      document.getElementById('btn-confirm').style.display = 'none';
+      document.getElementById('btn-cancel-skill').style.display = 'none';
+      document.getElementById('status-banner').textContent = '운명의 룰렛을 돌려 이번 라운드 스킬을 획득하세요!';
+      renderAll();
+    }
+
+    function spinRoulette() {
+      if (state.phase !== 'roulette') return;
+      document.getElementById('btn-roulette').style.display = 'none';
+      beep(520, 0.1, 'triangle');
+      const pSkill = SKILLS[Math.floor(Math.random() * SKILLS.length)];
+      const aSkill = SKILLS[Math.floor(Math.random() * SKILLS.length)];
+
+      if (state.playerSkills.length >= 3) state.playerSkills.shift();
+      state.playerSkills.push(pSkill);
+
+      if (state.aiSkills.length >= 3) state.aiSkills.shift();
+      state.aiSkills.push(aSkill);
+
+      showFX(`스킬 획득: ${pSkill.name}!`, '#38bdf8', 900);
+      addLog(`[R${state.round}] 나: ${pSkill.name} 획득 / AI: 스킬 1개 획득`);
+
+      state.phase = 'select';
+      document.getElementById('btn-confirm').style.display = 'inline-block';
+      document.getElementById('status-banner').textContent = '스킬을 쓰거나 공용 카드 1장을 선택해 확정하세요!';
+
+      // AI occasionally uses heal or shield automatically
+      runAISkill();
+      startTimer();
+      renderAll();
+    }
+
+    function runAISkill() {
+      if (state.aiSkills.length === 0) return;
+      const healIdx = state.aiSkills.findIndex(s => s.id === 'heal');
+      if (healIdx !== -1 && state.aiHP <= 85) {
+        state.aiSkills.splice(healIdx, 1);
+        state.aiHP = Math.min(100, state.aiHP + 10);
+        addLog('AI가 [천사의 마음씨]로 +10 HP 회복!');
+        return;
+      }
+      if (Math.random() < 0.45) {
+        const s = state.aiSkills.shift();
+        const target = state.cards.findIndex(c => !c.mergedGone);
+        if (target === -1) return;
+        const c = state.cards[target];
+        if (s.id === 'frenzy') { c.score *= 3; c.tags.push({ label: '×3', cls: 'frenzy' }); }
+        else if (s.id === 'wisdom') { c.score = Math.ceil(c.score / 2); c.tags.push({ label: '÷2', cls: 'wisdom' }); }
+        else if (s.id === 'shield') { c.score = 0; c.tags.push({ label: '무효', cls: 'shield' }); }
+        else if (s.id === 'heal') { state.aiHP = Math.min(100, state.aiHP + 10); }
+        addLog(`AI가 [${s.name}] 스킬을 발동했습니다!`);
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      updateTimerUI();
+      state.timerId = setInterval(() => {
+        state.timer--;
+        updateTimerUI();
+        if (state.timer <= 10 && state.timer > 0) beep(740, 0.06, 'square');
+        if (state.timer <= 0) {
+          stopTimer();
+          if (state.playerChoice === null) {
+            const avail = state.cards.map((c, i) => !c.mergedGone ? i : -1).filter(i => i >= 0);
+            state.playerChoice = avail[Math.floor(Math.random() * avail.length)];
+          }
+          resolveRound();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function updateTimerUI() {
+      const box = document.getElementById('timer-box');
+      box.textContent = state.timer + 's';
+      box.classList.toggle('urgent', state.timer <= 10);
+    }
+
+    function useSkill(idx) {
+      if (state.phase !== 'select') return;
+      const skill = state.playerSkills[idx];
+      if (!skill) return;
+
+      if (skill.id === 'heal') {
+        state.playerHP = Math.min(100, state.playerHP + 10);
+        state.playerSkills.splice(idx, 1);
+        beep(660, 0.2, 'sine');
+        showFX('천사의 마음씨! +10 HP', '#2ed573', 950);
+        addLog('내가 [천사의 마음씨]로 +10 HP 회복!');
+        renderAll();
+        return;
+      }
+
+      state.activeSkillIndex = idx;
+      state.doubleFirstIdx = null;
+      document.getElementById('btn-cancel-skill').style.display = 'inline-block';
+      document.getElementById('status-banner').textContent =
+        skill.id === 'double'
+          ? '[더블 카드] 합칠 첫 번째 카드를 클릭하세요.'
+          : `[${skill.name}] 적용할 카드를 직접 클릭하세요!`;
+      renderAll();
+    }
+
+    function cancelSkillTarget() {
+      state.activeSkillIndex = null;
+      state.doubleFirstIdx = null;
+      document.getElementById('btn-cancel-skill').style.display = 'none';
+      document.getElementById('status-banner').textContent = '스킬을 쓰거나 공용 카드 1장을 선택해 확정하세요!';
+      renderAll();
+    }
+
+    function onCardClick(cardIdx) {
+      if (state.phase !== 'select') return;
+      const card = state.cards[cardIdx];
+      if (card.mergedGone) return;
+
+      if (state.activeSkillIndex !== null) {
+        const skill = state.playerSkills[state.activeSkillIndex];
+        if (skill.id === 'double') {
+          if (state.doubleFirstIdx === null) {
+            state.doubleFirstIdx = cardIdx;
+            document.getElementById('status-banner').textContent = '[더블 카드] 합칠 두 번째 카드를 클릭하세요!';
+            renderAll();
+            return;
+          }
+          if (state.doubleFirstIdx === cardIdx) return;
+          const first = state.cards[state.doubleFirstIdx];
+          first.score += card.score;
+          first.tags.push({ label: '더블!', cls: 'double' });
+          card.mergedGone = true;
+          if (state.aiChoice === cardIdx) state.aiChoice = state.doubleFirstIdx;
+          state.playerSkills.splice(state.activeSkillIndex, 1);
+          state.activeSkillIndex = null;
+          state.doubleFirstIdx = null;
+          document.getElementById('btn-cancel-skill').style.display = 'none';
+          beep(580, 0.2, 'triangle');
+          showFX('더블 카드! 점수 합산!', '#f5c451', 900);
+          addLog('내가 [더블 카드]로 2장을 합산했습니다!');
+          renderAll();
+          return;
+        }
+
+        if (skill.id === 'frenzy') {
+          card.score *= 3;
+          card.tags.push({ label: '×3', cls: 'frenzy' });
+          showFX('악마의 광란! ×3', '#e8455a', 900);
+        } else if (skill.id === 'peek') {
+          card.peeked = true;
+          card.tags.push({ label: '투시', cls: 'peek' });
+          showFX(`예지의 점구슬: ${card.score}점!`, '#a855f7', 1100);
+        } else if (skill.id === 'bell') {
+          state.aiChoice = cardIdx;
+          showFX('재야의 종! AI 선택 변경', '#38bdf8', 900);
+        } else if (skill.id === 'wisdom') {
+          card.score = Math.ceil(card.score / 2);
+          card.tags.push({ label: '÷2', cls: 'wisdom' });
+          showFX('천사의 지혜! ÷2', '#38bdf8', 900);
+        } else if (skill.id === 'shield') {
+          card.score = 0;
+          card.tags.push({ label: '무효', cls: 'shield' });
+          showFX('갈리오의 방패! 무효화', '#818cf8', 900);
+        }
+        addLog(`내가 [${skill.name}] 스킬을 ${cardIdx + 1}번 카드에 사용!`);
+        state.playerSkills.splice(state.activeSkillIndex, 1);
+        state.activeSkillIndex = null;
+        document.getElementById('btn-cancel-skill').style.display = 'none';
+        document.getElementById('status-banner').textContent = '공용 카드 1장을 선택해 확정하세요!';
+        beep(600, 0.15, 'triangle');
+        renderAll();
+        return;
+      }
+
+      state.playerChoice = cardIdx;
+      beep(420, 0.08, 'sine');
+      renderAll();
+    }
+
+    function resolveRound() {
+      if (state.phase !== 'select') return;
+      if (state.playerChoice === null) {
+        showFX('카드를 먼저 선택하세요!', '#e8455a', 700);
+        return;
+      }
+      stopTimer();
+      state.phase = 'reveal';
+      document.getElementById('btn-confirm').style.display = 'none';
+      document.getElementById('btn-cancel-skill').style.display = 'none';
+
+      if (state.cards[state.aiChoice].mergedGone) {
+        state.aiChoice = state.cards.findIndex(c => !c.mergedGone);
+      }
+
+      const pScore = state.cards[state.playerChoice].score;
+      const aScore = state.cards[state.aiChoice].score;
+      const mult = state.isDeathmatch ? 2 : 1;
+
+      state.cards.forEach((c, i) => {
+        if (i === state.playerChoice) c.tags.push({ label: '나', cls: 'pick-player' });
+        if (i === state.aiChoice) c.tags.push({ label: 'AI', cls: 'pick-ai' });
+      });
+
+      renderAll();
+
+      const arena = document.getElementById('arena');
+      if (pScore > aScore) {
+        const dmg = (pScore - aScore) * mult;
+        state.aiHP = Math.max(0, state.aiHP - dmg);
+        arena.classList.add('shake');
+        beep(260, 0.25, 'sawtooth');
+        showFX(`공격 성공! AI -${dmg} HP`, '#2ed573', 1100);
+        addLog(`[R${state.round}] 나(${pScore}) vs AI(${aScore}) → AI -${dmg} HP`);
+      } else if (aScore > pScore) {
+        const dmg = (aScore - pScore) * mult;
+        state.playerHP = Math.max(0, state.playerHP - dmg);
+        arena.classList.add('shake');
+        beep(180, 0.3, 'sawtooth');
+        showFX(`피격! 나 -${dmg} HP`, '#e8455a', 1100);
+        addLog(`[R${state.round}] 나(${pScore}) vs AI(${aScore}) → 나 -${dmg} HP`);
+      } else {
+        showFX('무승부! 피해 없음', '#f5c451', 900);
+        addLog(`[R${state.round}] 나(${pScore}) vs AI(${aScore}) → 무승부`);
+      }
+
+      setTimeout(() => {
+        arena.classList.remove('shake');
+        updateHPUI();
+
+        if (state.aiHP <= 0 && !state.deathmatchTriggered) {
+          state.deathmatchTriggered = true;
+          state.isDeathmatch = true;
+          state.aiHP = 20;
+          showFX('데스매치 발동! AI 20 HP 부활', '#e8455a', 1400);
+          addLog('⚠ 데스매치 발동! 제한시간 15초, 데미지 ×2!');
+          state.round++;
+          setTimeout(setupRound, 1500);
+          return;
+        }
+
+        if (state.playerHP <= 0) {
+          document.getElementById('result-title').textContent = '패배...';
+          document.getElementById('result-desc').textContent = `라운드 ${state.round}에서 쓰러졌습니다.`;
+          showScreen('result-screen');
+          return;
+        }
+        if (state.aiHP <= 0) {
+          document.getElementById('result-title').textContent = '승리!';
+          document.getElementById('result-desc').textContent = `라운드 ${state.round} 만에 상대(AI)를 제압했습니다!`;
+          showScreen('result-screen');
+          return;
+        }
+
+        state.round++;
+        setupRound();
+      }, 1500);
+    }
+
+    function updateHPUI() {
+      document.getElementById('player-hp-text').textContent = `${state.playerHP} / 100 HP`;
+      document.getElementById('ai-hp-text').textContent = `${state.aiHP} / 100 HP`;
+      document.getElementById('player-hp-fill').style.width = `${state.playerHP}%`;
+      document.getElementById('ai-hp-fill').style.width = `${state.aiHP}%`;
+    }
+
+    function renderAll() {
+      document.getElementById('round-label').textContent = `ROUND ${state.round}`;
+      const mb = document.getElementById('mode-badge');
+      mb.textContent = state.isDeathmatch ? '데스매치 (×2)' : '일반 모드';
+      mb.classList.toggle('deathmatch', state.isDeathmatch);
+
+      updateHPUI();
+
+      // AI skills
+      const aiRow = document.getElementById('ai-skills-row');
+      if (state.aiSkills.length === 0) {
+        aiRow.innerHTML = 'AI 보유 스킬: 없음';
+      } else {
+        aiRow.innerHTML = 'AI 보유 스킬: ' + state.aiSkills.map(() => `<span class="skill-pill">?</span>`).join('');
+      }
+
+      // Cards
+      const row = document.getElementById('cards-row');
+      row.innerHTML = state.cards.map((c, i) => {
+        const isFlipped = state.phase === 'reveal' || c.peeked;
+        const isSelected = state.playerChoice === i || state.doubleFirstIdx === i;
+        const isTargetable = state.activeSkillIndex !== null && !c.mergedGone;
+        const tagsHtml = c.tags.map(t => `<span class="tag ${t.cls}">${t.label}</span>`).join('');
+        return `
+          <div class="card-slot ${isFlipped ? 'flipped' : ''} ${isSelected ? 'selected' : ''} ${isTargetable ? 'targetable' : ''} ${c.mergedGone ? 'merged-gone' : ''}"
+               onclick="onCardClick(${i})">
+            <div class="card-tags">${tagsHtml}</div>
+            <div class="card-inner">
+              <div class="card-face card-back">
+                <div class="rune">✦</div>
+                <div style="font-size:0.85rem;color:var(--text-muted);">카드 ${i + 1}</div>
+              </div>
+              <div class="card-face card-front">
+                <div class="card-score">${c.score}</div>
+                <div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;">기본 ${c.base}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Player skills
+      const sp = document.getElementById('player-skills-panel');
+      let html = '';
+      for (let i = 0; i < 3; i++) {
+        const s = state.playerSkills[i];
+        if (s) {
+          html += `
+            <button class="skill-btn ${state.activeSkillIndex === i ? 'active' : ''}"
+                    ${state.phase !== 'select' ? 'disabled' : ''}
+                    onclick="useSkill(${i})">
+              <div class="skill-name">${s.name}</div>
+              <div class="skill-desc">${s.desc}</div>
+            </button>`;
+        } else {
+          html += `<button class="skill-btn" disabled><div class="skill-name" style="color:#64748b;">빈 슬롯</div><div class="skill-desc">룰렛으로 획득</div></button>`;
+        }
+      }
+      sp.innerHTML = html;
+    }
+  </script>
+</body>
+</html>
